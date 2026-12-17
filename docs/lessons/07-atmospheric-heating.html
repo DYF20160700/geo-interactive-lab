@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大气受热过程 · 太阳短波、地面长波与大气逆辐射</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#04070d;
+    --panel:rgba(12,22,40,.76);
+    --panel2:rgba(16,30,54,.72);
+    --line:rgba(110,170,255,.16);
+    --line2:rgba(110,170,255,.28);
+    --ink:#e8f4ff;
+    --muted:#8ba3c2;
+    --cyan:#5ee7ff;
+    --blue:#3a8dff;
+    --amber:#ffb454;
+    --danger:#ff7a7a;
+  }
+  :root{
+    --fs-h1:clamp(24px,1.9vw,32px);
+    --fs-sub:clamp(12px,1vw,15px);
+    --fs-pill:clamp(12px,.9vw,14px);
+    --fs-hud-label:clamp(10px,.78vw,12px);
+    --fs-hud-value:clamp(15px,1.1vw,18px);
+    --fs-metric-label:clamp(11px,.82vw,13px);
+    --fs-metric-value:clamp(20px,1.65vw,26px);
+    --fs-chart-head:clamp(11px,.88vw,13px);
+    --fs-chart-value:clamp(12px,.92vw,14px);
+    --fs-note:clamp(13px,.98vw,15px);
+    --fs-note-small:clamp(11px,.85vw,13px);
+    --fs-control:clamp(12px,.88vw,13.5px);
+    --fs-output:clamp(12px,.88vw,13.5px);
+    --fs-button:clamp(12px,.88vw,13.5px);
+    --fs-foot:clamp(10px,.78vw,11.5px);
+    --fs-theme:clamp(11px,.82vw,13px);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 800px at 18% -10%, rgba(30,80,160,.22), transparent 60%),
+      radial-gradient(900px 700px at 92% 8%, rgba(120,60,180,.10), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .app{max-width:1320px;margin:0 auto;padding:22px 24px 28px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:13px;min-width:0}
+  .orb{
+    width:42px;height:42px;border-radius:50%;flex:0 0 auto;position:relative;overflow:hidden;
+    background:radial-gradient(circle at 32% 28%, #d8f7ff 0 6%, #7fd4ff 18%, #2a7fff 46%, #0a2a66 78%);
+    box-shadow:0 0 26px rgba(80,180,255,.55), inset -8px -6px 18px rgba(0,0,0,.5);
+  }
+  .orb::after{
+    content:"";position:absolute;inset:-2px;border-radius:50%;
+    background:linear-gradient(105deg, transparent 46%, rgba(0,0,0,.72) 54%);
+    transform:rotate(-18deg);
+  }
+  h1{margin:0;font-size:var(--fs-h1);letter-spacing:.02em;font-weight:650;white-space:nowrap}
+  .top p{margin:4px 0 0;font-size:var(--fs-sub);color:var(--muted);letter-spacing:.02em}
+  .top-meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    background:rgba(94,231,255,.10);border:1px solid rgba(94,231,255,.28);
+    color:#a9efff;font-size:var(--fs-pill);font-weight:650;white-space:nowrap;
+  }
+  .pill.ghost{background:transparent;border-color:rgba(130,170,230,.20);color:var(--muted);font-weight:500}
+  .layout{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(340px,.95fr);gap:16px;align-items:stretch}
+  .globe-card{
+    position:relative;min-height:520px;border-radius:22px;overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      radial-gradient(circle at 50% 44%, rgba(28,70,140,.42), rgba(6,12,24,.92) 68%),
+      #050a14;
+    box-shadow:inset 0 0 70px rgba(40,110,220,.10), 0 24px 70px rgba(0,0,0,.42);
+  }
+  #globe{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #globe:active{cursor:grabbing}
+  .globe-hud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+  .hud-block{
+    min-width:126px;padding:8px 12px;border-radius:12px;
+    background:rgba(5,12,24,.58);border:1px solid var(--line);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .hud-block.right{text-align:right}
+  .hud-label{display:block;font-size:var(--fs-hud-label);letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
+  .hud-block strong{font-size:var(--fs-hud-value);color:#e6f8ff;font-variant-numeric:tabular-nums;font-weight:600}
+  .globe-legend{
+    position:absolute;left:16px;bottom:14px;display:flex;align-items:center;gap:12px;
+    padding:6px 10px;border-radius:999px;background:rgba(5,12,24,.58);border:1px solid var(--line);
+    font-size:var(--fs-hud-label);color:var(--muted);pointer-events:none;backdrop-filter:blur(8px);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+  .dot.day{background:#ffd28a;box-shadow:0 0 8px rgba(255,200,120,.8)}
+  .dot.night{background:#2a4670}
+  .term-swatch{width:13px;height:2px;background:var(--amber);display:inline-block;margin-right:5px;vertical-align:middle;box-shadow:0 0 6px rgba(255,180,84,.7)}
+  .globe-hint{
+    position:absolute;right:16px;bottom:14px;padding:6px 10px;border-radius:999px;
+    background:rgba(5,12,24,.58);border:1px solid var(--line);font-size:var(--fs-hud-label);color:var(--muted);
+    pointer-events:none;backdrop-filter:blur(8px);max-width:62%;text-align:right;
+  }
+  .side{display:flex;flex-direction:column;gap:11px;min-width:0}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .metric{
+    padding:9px 11px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);
+    min-height:60px;display:flex;flex-direction:column;justify-content:center;
+  }
+  .metric span{display:block;font-size:var(--fs-metric-label);color:var(--muted);letter-spacing:.04em;margin-bottom:3px;white-space:nowrap}
+  .metric strong{font-size:var(--fs-metric-value);color:#eaf8ff;font-variant-numeric:tabular-nums;font-weight:620;line-height:1.1;white-space:nowrap}
+  .metric strong.below{color:var(--amber)}
+  .chart-card{padding:9px 11px 5px;border-radius:13px;background:var(--panel2);border:1px solid var(--line)}
+  .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:var(--fs-chart-head);color:var(--muted);margin-bottom:2px}
+  .chart-head b{font-size:var(--fs-chart-value);color:#9fe8ff;font-variant-numeric:tabular-nums;font-weight:600}
+  .chart-card canvas{width:100%;height:102px;display:block}
+  .note{
+    padding:10px 12px;border-radius:12px;font-size:var(--fs-note);line-height:1.65;color:#cfe6f5;
+    background:linear-gradient(135deg, rgba(22,48,84,.62), rgba(12,24,44,.62));
+    border:1px solid rgba(94,231,255,.16);border-left:3px solid var(--cyan);
+  }
+  .note b{color:var(--cyan);margin-right:4px}
+  .note .formula{display:inline-block;margin-top:4px;color:#9fe8ff;font-variant-numeric:tabular-nums}
+  .note.mistake{border-left-color:var(--amber);font-size:var(--fs-note-small);color:var(--muted);line-height:1.6}
+  .note.mistake b{color:var(--amber)}
+  .controls{
+    margin-top:16px;padding:14px 16px;border-radius:18px;background:rgba(9,17,32,.78);
+    border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;
+  }
+  .control-row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+  .control{flex:1 1 170px;min-width:150px}
+  .control.grow{flex:2 1 320px}
+  .control label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-control);color:var(--muted);margin-bottom:5px}
+  .control output{color:#9fe8ff;font-variant-numeric:tabular-nums;font-weight:650;font-size:var(--fs-output)}
+  input[type=range]{width:100%;height:18px;accent-color:var(--cyan);cursor:pointer;background:transparent}
+  select{
+    width:100%;padding:7px 8px;border-radius:8px;background:#0d1830;color:#dff6ff;
+    border:1px solid rgba(100,170,255,.22);font-size:var(--fs-control);outline:none;
+  }
+  select:focus{border-color:var(--cyan)}
+  .chips{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .chips button{
+    padding:3px 8px;border-radius:999px;border:1px solid rgba(100,170,255,.18);
+    background:transparent;color:var(--muted);font-size:var(--fs-control);cursor:pointer;transition:.15s;
+  }
+  .chips button:hover{border-color:var(--cyan);color:#e6f8ff}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  .actions button{
+    padding:8px 14px;border-radius:999px;border:1px solid rgba(100,170,255,.22);
+    background:rgba(20,40,70,.55);color:#dff6ff;font-size:var(--fs-button);cursor:pointer;transition:.15s;
+  }
+  .actions button:hover{transform:translateY(-1px);border-color:var(--cyan)}
+  .actions button.primary{
+    border:none;background:linear-gradient(135deg,#5ee7ff,#3a8dff);color:#04121f;font-weight:700;
+    box-shadow:0 6px 20px rgba(60,160,255,.25);
+  }
+  .actions button.active{outline:2px solid rgba(94,231,255,.55);outline-offset:2px}
+
+  .projector-toggle{
+    margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+    font-size:var(--fs-theme);padding:6px 12px;border-radius:999px;cursor:pointer;
+    font-family:inherit;transition:.15s;white-space:nowrap;
+  }
+  .projector-toggle:hover{color:var(--ink);border-color:var(--cyan)}
+  .projector-toggle.active{background:var(--cyan);color:var(--primary-ink);border-color:transparent;font-weight:650}
+  body.projector{
+    --fs-h1:clamp(30px,2.4vw,40px);
+    --fs-sub:clamp(14px,1.15vw,18px);
+    --fs-pill:clamp(14px,1.05vw,16px);
+    --fs-hud-label:clamp(12px,.95vw,14px);
+    --fs-hud-value:clamp(18px,1.35vw,24px);
+    --fs-metric-label:clamp(13px,1vw,15px);
+    --fs-metric-value:clamp(26px,2.2vw,34px);
+    --fs-chart-head:clamp(13px,1vw,15px);
+    --fs-chart-value:clamp(14px,1.1vw,17px);
+    --fs-note:clamp(15px,1.2vw,18px);
+    --fs-note-small:clamp(13px,1vw,15px);
+    --fs-control:clamp(14px,1.05vw,16px);
+    --fs-output:clamp(14px,1.05vw,16px);
+    --fs-button:clamp(14px,1vw,16px);
+    --fs-foot:clamp(11px,.85vw,13px);
+    --fs-theme:clamp(13px,1vw,15px);
+  }
+  body.projector .foot{display:none}
+  body.projector .note.mistake{display:none}
+  body.projector .app{padding-top:14px;padding-bottom:16px}
+  body.projector .top{margin-bottom:10px}
+  body.projector .theme-bar{margin-bottom:10px}
+  body.projector .controls{margin-top:10px;padding:10px 14px;gap:9px}
+  @media (max-width:620px){
+    .projector-toggle{margin-left:0}
+  }
+  .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px;font-size:var(--fs-foot);color:#5d7798}
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr}
+    .globe-card{height:min(78vw,560px);min-height:380px}
+    .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+    .metrics{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
+    .note{grid-column:1/-1}
+    .note.mistake{grid-column:1/-1}
+  }
+  @media (max-width:620px){
+    .app{padding:14px 13px 20px}
+    h1{font-size:clamp(20px,5.5vw,26px)}
+    .top p{font-size:clamp(12px,3.2vw,14px)}
+    .globe-card{height:82vw;min-height:330px}
+    .metrics{grid-template-columns:1fr 1fr}
+    .side{grid-template-columns:1fr}
+    .metric strong{font-size:clamp(18px,5vw,22px)}
+    .actions{justify-content:stretch}
+    .actions button{flex:1 1 auto}
+    .globe-hint{max-width:56%;font-size:var(--fs-hud-label)}
+  }
+
+  /* ---------- 四套视觉主题 ---------- */
+  body[data-theme="textbook"]{
+    color-scheme:light;
+    --page-bg:#f3f0e7;
+    --panel:#ffffff;--panel2:rgba(255,255,255,.90);
+    --line:rgba(40,70,100,.16);--line2:rgba(40,70,100,.26);
+    --ink:#1f3550;--muted:#4f6070;--cyan:#2f6f9f;--blue:#2f6f9f;--amber:#b46a2a;
+    --globe-bg:linear-gradient(180deg,#fbfaf6,#eef2f3);
+    --card-shadow:0 18px 50px rgba(30,50,70,.10);
+    --hud-bg:rgba(255,255,255,.92);--hud-border:rgba(40,70,100,.18);--hud-ink:#1f3550;
+    --note-bg:linear-gradient(135deg,#ffffff,#f1f5f8);--note-border:rgba(47,111,159,.18);
+    --controls-bg:rgba(255,255,255,.90);
+    --btn-bg:#f7fafc;--btn-border:rgba(40,70,100,.18);--btn-ink:#1f3550;
+    --primary-bg:linear-gradient(135deg,#5aa9d6,#2f6f9f);--primary-ink:#ffffff;
+    --pill-bg:#e8f2fa;--pill-border:#c6dcec;--pill-ink:#2f6f9f;
+    --select-bg:#ffffff;
+  }
+  body[data-theme="hand"]{
+    color-scheme:light;
+    --page-bg:#f4ead8;
+    --panel:#fffaf0;--panel2:rgba(255,250,240,.92);
+    --line:rgba(154,91,42,.22);--line2:rgba(154,91,42,.32);
+    --ink:#5a3a22;--muted:#6b5138;--cyan:#9a5b2a;--blue:#9a5b2a;--amber:#b06a2c;
+    --globe-bg:radial-gradient(circle at 20% 15%,#fffaf0,#f4ead8 70%);
+    --card-shadow:0 18px 50px rgba(120,90,60,.12);
+    --hud-bg:rgba(255,250,240,.94);--hud-border:rgba(154,91,42,.28);--hud-ink:#5a3a22;
+    --note-bg:linear-gradient(135deg,#fffaf0,#f7edda);--note-border:rgba(154,91,42,.22);
+    --controls-bg:rgba(255,250,240,.90);
+    --btn-bg:#fffaf0;--btn-border:rgba(154,91,42,.25);--btn-ink:#5a3a22;
+    --primary-bg:linear-gradient(135deg,#d9a25f,#9a5b2a);--primary-ink:#fffaf0;
+    --pill-bg:#f7e8cf;--pill-border:#e0c49a;--pill-ink:#8a4f22;
+    --select-bg:#fffaf0;
+  }
+  body[data-theme="physical"]{
+    color-scheme:light;
+    --page-bg:#e7eef2;
+    --panel:#ffffff;--panel2:rgba(255,255,255,.90);
+    --line:rgba(50,80,100,.16);--line2:rgba(50,80,100,.26);
+    --ink:#22384a;--muted:#4f6070;--cyan:#3f7a9a;--blue:#3f7a9a;--amber:#b4762e;
+    --globe-bg:linear-gradient(180deg,#eef5f8,#dfe8ed);
+    --card-shadow:0 18px 50px rgba(30,50,70,.12);
+    --hud-bg:rgba(255,255,255,.92);--hud-border:rgba(50,80,100,.18);--hud-ink:#22384a;
+    --note-bg:linear-gradient(135deg,#ffffff,#eef4f7);--note-border:rgba(63,122,154,.18);
+    --controls-bg:rgba(255,255,255,.90);
+    --btn-bg:#f7fafc;--btn-border:rgba(50,80,100,.18);--btn-ink:#22384a;
+    --primary-bg:linear-gradient(135deg,#5a9ab8,#3f7a9a);--primary-ink:#ffffff;
+    --pill-bg:#e5f0f5;--pill-border:#c5dbe5;--pill-ink:#3f7a9a;
+    --select-bg:#ffffff;
+  }
+  body[data-theme="clay"]{
+    color-scheme:light;
+    --page-bg:#e8f0f7;
+    --panel:#ffffff;--panel2:rgba(255,255,255,.90);
+    --line:rgba(80,110,130,.16);--line2:rgba(80,110,130,.26);
+    --ink:#2a4050;--muted:#52677a;--cyan:#3f8f7a;--blue:#3f8f7a;--amber:#c47a4a;
+    --globe-bg:linear-gradient(180deg,#eef5fa,#e3edf5);
+    --card-shadow:0 18px 50px rgba(80,110,130,.14);
+    --hud-bg:rgba(255,255,255,.94);--hud-border:rgba(80,110,130,.16);--hud-ink:#2a4050;
+    --note-bg:linear-gradient(135deg,#ffffff,#edf4f8);--note-border:rgba(63,143,122,.18);
+    --controls-bg:rgba(255,255,255,.92);
+    --btn-bg:#f6fafc;--btn-border:rgba(80,110,130,.16);--btn-ink:#2a4050;
+    --primary-bg:linear-gradient(135deg,#7fc7b5,#3f8f7a);--primary-ink:#ffffff;
+    --pill-bg:#e6f3ee;--pill-border:#c8e2d8;--pill-ink:#3f8f7a;
+    --select-bg:#ffffff;
+  }
+  body[data-theme]{background:var(--page-bg);color:var(--ink)}
+  body[data-theme] .top p,
+  body[data-theme] .metric span,
+  body[data-theme] .chart-head,
+  body[data-theme] .control label,
+  body[data-theme] .globe-hint,
+  body[data-theme] .globe-legend,
+  body[data-theme] .hud-label,
+  body[data-theme] .foot{color:var(--muted)}
+  body[data-theme] .globe-card{background:var(--globe-bg);border-color:var(--line);box-shadow:var(--card-shadow)}
+  body[data-theme] .hud-block{background:var(--hud-bg);border-color:var(--hud-border)}
+  body[data-theme] .hud-block strong,body[data-theme] .metric strong{color:var(--hud-ink)}
+  body[data-theme] #hudDecl{color:var(--cyan)}
+  body[data-theme] .metric,body[data-theme] .chart-card{background:var(--panel2);border-color:var(--line)}
+  body[data-theme] .chart-head b,body[data-theme] .control output{color:var(--cyan)}
+  body[data-theme] #chartAltVal{color:var(--amber)}
+  body[data-theme] .note{background:var(--note-bg);border-color:var(--note-border);border-left-color:var(--cyan);color:var(--ink)}
+  body[data-theme] .note.mistake{color:var(--muted);border-left-color:var(--amber)}
+  body[data-theme] .note b{color:var(--cyan)}
+  body[data-theme] .note.mistake b{color:var(--amber)}
+  body[data-theme] .note .formula{color:var(--cyan)}
+  body[data-theme] .controls{background:var(--controls-bg);border-color:var(--line)}
+  body[data-theme] .actions button{background:var(--btn-bg);border-color:var(--btn-border);color:var(--btn-ink)}
+  body[data-theme] .actions button.primary{background:var(--primary-bg);color:var(--primary-ink);box-shadow:0 6px 18px rgba(30,50,70,.12)}
+  body[data-theme] .actions button.active{outline-color:var(--cyan)}
+  body[data-theme] .pill{background:var(--pill-bg);border-color:var(--pill-border);color:var(--pill-ink)}
+  body[data-theme] .pill.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+  body[data-theme] select{background:var(--select-bg);color:var(--ink);border-color:var(--line)}
+  body[data-theme] select option{background:var(--select-bg);color:var(--ink)}
+  body[data-theme] .chips button{color:var(--muted);border-color:var(--line)}
+  body[data-theme] .chips button:hover{color:var(--ink);border-color:var(--cyan)}
+  body[data-theme] .globe-legend,body[data-theme] .globe-hint{background:var(--hud-bg);border-color:var(--hud-border)}
+  body[data-theme] .globe-hint{color:var(--muted)}
+  body[data-theme] .dot.night{background:var(--muted)}
+  body[data-theme="hand"] h1,
+  body[data-theme="hand"] .pill,
+  body[data-theme="hand"] .theme-switch button{font-family:"KaiTi","STKaiti","Songti SC",serif}
+  body[data-theme="hand"] .hud-block{border-style:dashed}
+  body[data-theme="clay"] .globe-card,
+  body[data-theme="clay"] .metric,
+  body[data-theme="clay"] .chart-card,
+  body[data-theme="clay"] .controls,
+  body[data-theme="clay"] .note{border-radius:22px}
+  body[data-theme="clay"] .hud-block{border-radius:16px}
+
+  .theme-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .theme-label{font-size:var(--fs-foot);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .theme-switch{display:inline-flex;padding:3px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);gap:2px}
+  .theme-switch button{
+    border:none;background:transparent;color:var(--muted);
+    padding:6px 12px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:var(--fs-theme);transition:.15s;
+  }
+  .theme-switch button:hover{color:var(--ink)}
+  .theme-switch button.active{background:var(--cyan);color:var(--primary-ink);font-weight:650}
+  @media (max-width:620px){
+    .theme-bar{gap:7px}
+    .theme-switch button{padding:6px 9px;font-size:var(--fs-theme)}
+  }
+
+  /* ---------- 07 剖面场景 ---------- */
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+  .scene-card{min-height:600px}
+  .scene-legend .dot.short{background:#e0a23a;box-shadow:0 0 8px rgba(224,162,58,.5)}
+  .scene-legend .dot.long{background:#d9533f;box-shadow:0 0 8px rgba(217,83,63,.5)}
+  .scene-legend .dot.back{background:#e08a6a;box-shadow:0 0 8px rgba(224,138,106,.5)}
+  #chart{height:180px}
+  @media (max-width:980px){
+    .scene-card{min-height:0;height:420px}
+  }
+  @media (max-width:620px){
+    .scene-card{height:340px}
+  }
+</style>
+<style>
+.site-lesson-nav{box-sizing:border-box;position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:1320px;margin:0 auto;padding:10px 24px;border-bottom:1px solid rgba(125,150,160,.28);background:rgba(5,12,22,.9);color:#d7e6ea;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:12px;line-height:1.5}
+.site-lesson-nav a{color:#a9e2e2;text-decoration:none;white-space:nowrap}
+.site-lesson-nav a:hover{text-decoration:underline;text-underline-offset:3px}
+.site-lesson-nav .crumb{color:#8fa7b2;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-lesson-nav .nav-full{border:1px solid rgba(169,226,226,.35);border-radius:6px;padding:4px 9px;background:transparent;color:#c9eeee;cursor:pointer;font:inherit}
+@media(max-width:600px){.site-lesson-nav{padding:9px 12px;gap:8px}.site-lesson-nav .crumb{display:none}}
+</style>
+</head>
+<body data-theme="textbook">
+<nav class="site-lesson-nav" aria-label="动画页导航">
+<a href="../index.html">← 地理交互实验室</a>
+<span class="crumb">必修第一册 · 地球上的大气</span>
+<button class="nav-full" type="button" onclick="if(!document.fullscreenElement){document.documentElement.requestFullscreen?.().catch(()=>{})}else{document.exitFullscreen?.()}">课堂全屏</button>
+</nav>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="orb" aria-hidden="true"></div>
+      <div>
+        <h1>大气受热过程</h1>
+        <p>太阳短波辐射 · 地面长波辐射 · 大气逆辐射 · 保温作用</p>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span class="pill" id="seasonPill">夏至</span>
+      <span class="pill ghost" id="timePill">08:00</span>
+    </div>
+  </header>
+
+  <div class="theme-bar">
+    <span class="theme-label">视觉风格</span>
+    <div class="theme-switch" role="group" aria-label="视觉风格">
+      <button type="button" data-theme="textbook" class="active">教科书</button>
+      <button type="button" data-theme="hand">手绘</button>
+      <button type="button" data-theme="physical">写实</button>
+      <button type="button" data-theme="clay">粘土</button>
+    </div>
+    <button type="button" id="projectorToggle" class="projector-toggle">投影模式</button>
+  </div>
+
+  <main class="layout">
+    <section class="globe-card scene-card" aria-label="大气受热过程剖面">
+      <canvas id="scene"></canvas>
+      <div class="globe-hud">
+        <div class="hud-block">
+          <span class="hud-label">地面温度</span>
+          <strong id="hudGround">--</strong>
+        </div>
+        <div class="hud-block right">
+          <span class="hud-label">近地面气温</span>
+          <strong id="hudAir">--</strong>
+        </div>
+      </div>
+      <div class="globe-legend scene-legend">
+        <span><i class="dot short"></i>太阳短波</span>
+        <span><i class="dot long"></i>地面长波</span>
+        <span><i class="dot back"></i>大气逆辐射</span>
+      </div>
+      <div class="globe-hint" id="sceneHint">调时间、云量和温室气体，观察能量收支</div>
+    </section>
+
+    <aside class="side">
+      <section class="metrics" aria-label="实时读数">
+        <div class="metric"><span>地面温度</span><strong id="mGround">--</strong></div>
+        <div class="metric"><span>近地面气温</span><strong id="mAir">--</strong></div>
+        <div class="metric"><span>大气逆辐射</span><strong id="mBack">--</strong></div>
+        <div class="metric"><span>昼夜温差</span><strong id="mRange">--</strong></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head"><span>24 小时温度曲线</span><b id="chartVal">--</b></div>
+        <canvas id="chart"></canvas>
+      </section>
+
+      <section class="note" id="conclusion">
+        <b>结论</b> 白天太阳短波辐射到达地面，地面增温后以长波辐射向上传递；大气吸收后以逆辐射返回地面，形成保温作用。
+      </section>
+
+      <section class="note mistake">
+        <b>易错</b> 近地面大气的直接热源是地面辐射，不是太阳辐射；不要把升温都归因于臭氧层，温室效应本身是自然过程。
+      </section>
+    </aside>
+  </main>
+
+  <section class="controls" aria-label="参数控制">
+    <div class="control-row">
+      <div class="control grow">
+        <label>时间 <output id="timeOut">08:00</output></label>
+        <input id="timeRange" type="range" min="0" max="24" step="0.1" value="8" aria-label="时间">
+      </div>
+      <div class="control">
+        <label>云量 <output id="cloudOut">30%</output></label>
+        <input id="cloudRange" type="range" min="0" max="100" step="1" value="30" aria-label="云量">
+      </div>
+      <div class="control">
+        <label>温室气体 <output id="co2Out">540 ppm</output></label>
+        <input id="co2Range" type="range" min="0" max="100" step="1" value="50" aria-label="温室气体">
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="control">
+        <label>地表性质</label>
+        <select id="surfaceSelect" aria-label="地表性质">
+          <option value="vegetation">植被</option>
+          <option value="sand">沙地</option>
+          <option value="water">水面</option>
+          <option value="snow">雪地</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>季节</label>
+        <select id="seasonSelect" aria-label="季节">
+          <option value="spring">春分</option>
+          <option value="summer" selected>夏至</option>
+          <option value="autumn">秋分</option>
+          <option value="winter">冬至</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>演示</label>
+        <div class="actions" style="justify-content:flex-start">
+          <button type="button" id="playDay" class="primary">播放一天</button>
+          <button type="button" id="reset">重置</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>教学简化模型：能量收支与温度曲线用于讲清因果关系，不是数值天气预报。</span>
+    <span>底图/场景为示意，不按真实比例 · 单文件零依赖</span>
+  </footer>
+</div>
+<script>
+'use strict';
+
+/* ---------- 基础工具 ---------- */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+function hexToRgb(h) {
+  h = h.replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixHex(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return `rgb(${Math.round(lerp(A[0], B[0], t))},${Math.round(lerp(A[1], B[1], t))},${Math.round(lerp(A[2], B[2], t))})`;
+}
+function formatClock(h) {
+  h = ((h % 24) + 24) % 24;
+  let hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  if (mm === 60) { hh = (hh + 1) % 24; mm = 0; }
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+/* ---------- 地表与季节 ---------- */
+const SURFACES = {
+  vegetation: { label: '植被', albedo: 0.15, Cs: 1.3, b: 0.9 },
+  sand:       { label: '沙地', albedo: 0.30, Cs: 0.6, b: 0.2 },
+  water:      { label: '水面', albedo: 0.08, Cs: 3.2, b: 1.2 },
+  snow:       { label: '雪地', albedo: 0.75, Cs: 0.9, b: 0.5 }
+};
+const SEASONS = {
+  spring: { label: '春分', season: 0 },
+  summer: { label: '夏至', season: 1 },
+  autumn: { label: '秋分', season: 0 },
+  winter: { label: '冬至', season: -1 }
+};
+
+/* ---------- 状态 ---------- */
+const state = {
+  time: 8,
+  cloud: 0.3,
+  co2: 0.5,
+  surface: 'vegetation',
+  season: 'summer',
+  theme: 'textbook',
+  dayData: null,
+  playing: false,
+  playStart: 0,
+  playFrom: 0
+};
+
+/* ---------- 场景配色 ---------- */
+const SCENE = {
+  textbook: {
+    skyDayTop: '#bfe0f3', skyDayBottom: '#eaf6fc',
+    skyNightTop: '#0b1b33', skyNightBottom: '#16304d',
+    ground: {
+      vegetation: ['#cfe3b8', '#9fbf82'],
+      sand: ['#e8d3ac', '#d0b080'],
+      water: ['#a9d4e8', '#6faecb'],
+      snow: ['#f7fafc', '#d6e4ee']
+    },
+    sun: '#f2b04a', sunGlow: 'rgba(255,200,100,.35)', moon: '#e8eef5',
+    cloud: '#ffffff', cloudNight: '#9fb3c4',
+    solar: '#d99a2b', reflect: '#8aa4b8', longwave: '#d9533f', counter: '#e08a6a',
+    co2: 'rgba(90,120,150,.5)',
+    labelBg: 'rgba(255,255,255,.9)', labelBorder: 'rgba(40,70,100,.18)', text: '#1f3550',
+    star: 'rgba(255,255,255,.8)',
+    chartGround: '#d9533f', chartAir: '#2f6f9f',
+    chartGrid: 'rgba(40,70,100,.12)', chartText: 'rgba(31,53,80,.78)', chartNight: 'rgba(47,111,159,.08)',
+    font: '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif'
+  },
+  hand: {
+    skyDayTop: '#d4eaf0', skyDayBottom: '#fbf3e4',
+    skyNightTop: '#26394a', skyNightBottom: '#4a3a32',
+    ground: {
+      vegetation: ['#c6d8ae', '#9fb77f'],
+      sand: ['#e2cba8', '#c9ab7a'],
+      water: ['#b8dde8', '#86b9c9'],
+      snow: ['#faf6ec', '#dcd6c6']
+    },
+    sun: '#d98a3a', sunGlow: 'rgba(217,138,58,.28)', moon: '#f0e8d8',
+    cloud: '#fffaf0', cloudNight: '#9a8a78',
+    solar: '#b96f24', reflect: '#8a6a4a', longwave: '#b23a2a', counter: '#c46a3a',
+    co2: 'rgba(120,90,60,.5)',
+    labelBg: 'rgba(255,250,240,.95)', labelBorder: 'rgba(154,91,42,.28)', text: '#5a3a22',
+    star: 'rgba(255,250,230,.75)',
+    chartGround: '#b23a2a', chartAir: '#8a5b2a',
+    chartGrid: 'rgba(154,91,42,.14)', chartText: 'rgba(90,58,34,.85)', chartNight: 'rgba(154,91,42,.08)',
+    font: '"KaiTi","STKaiti","Segoe UI",sans-serif'
+  },
+  physical: {
+    skyDayTop: '#9ec9e8', skyDayBottom: '#e3f2fb',
+    skyNightTop: '#071a2e', skyNightBottom: '#16304d',
+    ground: {
+      vegetation: ['#b7d39a', '#82a966'],
+      sand: ['#e0c89a', '#c6a872'],
+      water: ['#8fc4df', '#5b9bbd'],
+      snow: ['#f4f8fb', '#cfdfe9']
+    },
+    sun: '#f2a93a', sunGlow: 'rgba(255,190,80,.35)', moon: '#e8eef5',
+    cloud: '#ffffff', cloudNight: '#9fb3c4',
+    solar: '#d98a20', reflect: '#7f9aab', longwave: '#c94a35', counter: '#d97a50',
+    co2: 'rgba(60,100,130,.5)',
+    labelBg: 'rgba(255,255,255,.92)', labelBorder: 'rgba(50,80,100,.18)', text: '#22384a',
+    star: 'rgba(255,255,255,.8)',
+    chartGround: '#c94a35', chartAir: '#3f7a9a',
+    chartGrid: 'rgba(50,80,100,.12)', chartText: 'rgba(34,56,74,.82)', chartNight: 'rgba(63,122,154,.08)',
+    font: '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif'
+  },
+  clay: {
+    skyDayTop: '#bfe4f5', skyDayBottom: '#f2fbff',
+    skyNightTop: '#3a4a6a', skyNightBottom: '#5a6a8a',
+    ground: {
+      vegetation: ['#a9d0b8', '#7fb59a'],
+      sand: ['#efd6a8', '#d6b982'],
+      water: ['#a9d8e8', '#7fbdd0'],
+      snow: ['#fbf8f2', '#dcd8cc']
+    },
+    sun: '#f2c46a', sunGlow: 'rgba(242,196,106,.35)', moon: '#f7f3ea',
+    cloud: '#ffffff', cloudNight: '#b8c6d8',
+    solar: '#e89a4a', reflect: '#9fb3c4', longwave: '#d97a6a', counter: '#e8a07a',
+    co2: 'rgba(80,110,130,.4)',
+    labelBg: 'rgba(255,255,255,.95)', labelBorder: 'rgba(80,110,130,.16)', text: '#2a4050',
+    star: 'rgba(255,255,255,.85)',
+    chartGround: '#d97a6a', chartAir: '#3f8f7a',
+    chartGrid: 'rgba(80,110,130,.12)', chartText: 'rgba(42,64,80,.82)', chartNight: 'rgba(63,143,122,.08)',
+    font: '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif'
+  }
+};
+
+/* ---------- 两箱能量模型 ---------- */
+function solarAt(data, t) {
+  if (t < data.sunrise || t > data.sunset) return 0;
+  return Math.max(0, Math.sin(Math.PI * (t - data.sunrise) / data.dayLen) * data.amp);
+}
+
+function computeDay() {
+  const surf = SURFACES[state.surface];
+  const season = SEASONS[state.season].season;
+  const dayLen = 12 + 3 * season;
+  const sunrise = 12 - dayLen / 2;
+  const sunset = 12 + dayLen / 2;
+  const amp = 0.8 + 0.2 * season;
+  const tau = 1 - 0.55 * state.cloud;
+  const G = 0.35 + 0.45 * state.co2 + 0.20 * state.cloud;
+  const T0 = 12, a = 8, c = 0.4, d = 3, e = 0.25, Ca = 1;
+  const dt = 0.05;
+  const total = 3 * 24;
+  let Ts = T0, Ta = T0;
+  const points = [];
+  for (let i = 0; i < total / dt; i++) {
+    const t = (i * dt) % 24;
+    const S = solarAt({ sunrise, sunset, dayLen, amp }, t);
+    const Sabs = S * (1 - surf.albedo) * tau;
+    const dTs = (a * Sabs + surf.b * (Ta - Ts) - c * (Ts - T0)) / surf.Cs;
+    const dTa = (surf.b * (Ts - Ta) + d * G - e * (Ta - T0)) / Ca;
+    Ts += dTs * dt;
+    Ta += dTa * dt;
+    if (i % 5 === 0 && i >= 2 * 24 / dt) {
+      points.push({ t: Math.round(t * 100) / 100, Ts, Ta, S });
+    }
+  }
+  let minTs = Infinity, maxTs = -Infinity;
+  for (const p of points) {
+    minTs = Math.min(minTs, p.Ts);
+    maxTs = Math.max(maxTs, p.Ts);
+  }
+  return { points, minTs, maxTs, dayLen, sunrise, sunset, amp, tau, G, surf, season };
+}
+
+function sampleDay(data, t) {
+  const pts = data.points;
+  const x = ((t % 24) + 24) % 24 / 0.25;
+  const i = Math.floor(x) % pts.length;
+  const j = (i + 1) % pts.length;
+  const f = x - Math.floor(x);
+  return {
+    t,
+    Ts: lerp(pts[i].Ts, pts[j].Ts, f),
+    Ta: lerp(pts[i].Ta, pts[j].Ta, f),
+    S: lerp(pts[i].S, pts[j].S, f)
+  };
+}
+
+function currentValues() {
+  const data = state.dayData;
+  const p = sampleDay(data, state.time);
+  const eps = 0.55 + 0.35 * state.co2 + 0.10 * state.cloud;
+  const LWa = eps * 5.67e-8 * Math.pow(p.Ta + 273.15, 4);
+  const LWs = 5.67e-8 * Math.pow(p.Ts + 273.15, 4);
+  const solarIn = 1000 * p.S * data.tau;
+  const cloudReflect = 1000 * p.S * 0.55 * state.cloud;
+  const surfaceReflect = solarIn * data.surf.albedo;
+  return { p, LWa, LWs, solarIn, cloudReflect, surfaceReflect, eps };
+}
+
+/* ---------- DOM 引用 ---------- */
+let sceneCanvas = null, sceneCtx = null, sceneW = 0, sceneH = 0;
+let chartCanvas = null, chartCtx = null;
+let hudGround = null, hudAir = null;
+let mGround = null, mAir = null, mBack = null, mRange = null, chartVal = null;
+let conclusion = null, seasonPill = null, timePill = null, sceneHint = null;
+let timeRange = null, timeOut = null, cloudRange = null, cloudOut = null;
+let co2Range = null, co2Out = null, surfaceSelect = null, seasonSelect = null;
+let playDayBtn = null, resetBtn = null, projectorBtn = null;
+let themeButtons = [];
+let lastTs = 0;
+
+/* ---------- 绘图辅助 ---------- */
+function roundedRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawSceneLabel(ctx, text, x, y, st, align = 'left') {
+  const fs = clamp(Math.round(sceneW * (document.body.classList.contains('projector') ? 0.020 : 0.017)), 12, 20);
+  ctx.save();
+  ctx.font = `${fs}px ${st.font}`;
+  const padX = Math.round(fs * 0.6), padY = Math.round(fs * 0.3);
+  const tw = ctx.measureText(text).width;
+  let bx = x;
+  if (align === 'right') bx = x - tw - padX * 2;
+  else if (align === 'center') bx = x - tw / 2 - padX;
+  const by = y - padY - 6;
+  const bw = tw + padX * 2, bh = fs + 7;
+  ctx.fillStyle = st.labelBg;
+  ctx.strokeStyle = st.labelBorder;
+  ctx.lineWidth = 1;
+  roundedRect(ctx, bx, by, bw, bh, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = st.text;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + padX, by + bh / 2 + 0.5);
+  ctx.restore();
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, width, color, offset) {
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const head = Math.max(6, width * 2.2);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = offset;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCloud(ctx, x, y, s, alpha, color) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  const r = 26 * s;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.arc(x + r * 0.9, y - r * 0.25, r * 0.85, 0, TAU);
+  ctx.arc(x + r * 1.8, y, r * 0.95, 0, TAU);
+  ctx.arc(x + r * 0.9, y + r * 0.35, r * 1.05, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawStars(ctx, W, horizon, night, st) {
+  if (night < 0.05) return;
+  ctx.save();
+  ctx.fillStyle = st.star;
+  for (let i = 0; i < 55; i++) {
+    const x = ((i * 97) % 1000) / 1000 * W;
+    const y = ((i * 53) % 500) / 500 * horizon * 0.8;
+    const r = i % 3 === 0 ? 1.4 : 0.8;
+    ctx.globalAlpha = night * (0.35 + ((i * 31) % 50) / 100);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawScene() {
+  if (!sceneCanvas || !sceneCtx || !state.dayData) return;
+  const W = sceneW, H = sceneH;
+  if (!W || !H) return;
+  const st = SCENE[state.theme];
+  const data = state.dayData;
+  const p = sampleDay(data, state.time);
+  const cur = currentValues();
+  const horizon = H * 0.72;
+  const day = clamp(p.S / data.amp, 0, 1);
+
+  const ctx = sceneCtx;
+  ctx.clearRect(0, 0, W, H);
+
+  // 天空
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, mixHex(st.skyNightTop, st.skyDayTop, day));
+  sky.addColorStop(1, mixHex(st.skyNightBottom, st.skyDayBottom, day));
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, horizon);
+
+  drawStars(ctx, W, horizon, 1 - day, st);
+
+  // 太阳 / 月亮
+  if (p.S > 0.01) {
+    const prog = clamp((state.time - data.sunrise) / data.dayLen, 0, 1);
+    const sx = W * (0.10 + 0.80 * prog);
+    const sy = H * (0.26 - 0.14 * Math.sin(Math.PI * prog));
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 58);
+    glow.addColorStop(0, st.sunGlow);
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(sx, sy, 58, 0, TAU); ctx.fill();
+    ctx.fillStyle = st.sun;
+    ctx.beginPath(); ctx.arc(sx, sy, 26, 0, TAU); ctx.fill();
+    ctx.strokeStyle = st.sun;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = i * TAU / 8 + performance.now() / 5000;
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(a) * 34, sy + Math.sin(a) * 34);
+      ctx.lineTo(sx + Math.cos(a) * 44, sy + Math.sin(a) * 44);
+      ctx.stroke();
+    }
+  } else {
+    const mx = W * 0.82, my = H * 0.14;
+    ctx.save();
+    ctx.globalAlpha = .75;
+    ctx.fillStyle = st.moon;
+    ctx.beginPath(); ctx.arc(mx, my, 18, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .5;
+    ctx.fillStyle = st.skyNightTop;
+    ctx.beginPath(); ctx.arc(mx + 9, my - 5, 16, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // 云
+  const cloud = state.cloud;
+  if (cloud > 0.02) {
+    const cloudColor = mixHex(st.cloud, st.cloudNight, 1 - day);
+    const items = [
+      [0.15, 0.22, 0.85], [0.36, 0.17, 1.05],
+      [0.61, 0.25, 0.80], [0.82, 0.20, 0.65]
+    ];
+    for (const it of items) {
+      drawCloud(ctx, W * it[0], H * it[1], it[2] * (0.65 + cloud * 0.55), 0.20 + cloud * 0.62, cloudColor);
+    }
+  }
+
+  // 温室气体示意
+  const co2Count = Math.round(4 + state.co2 * 13);
+  for (let i = 0; i < co2Count; i++) {
+    const x = W * (0.10 + ((i * 0.137) % 0.82));
+    const y = H * (0.20 + 0.035 * (i % 7));
+    ctx.fillStyle = st.co2;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, TAU);
+    ctx.fill();
+  }
+
+  // 地面
+  const groundGrad = ctx.createLinearGradient(0, horizon, 0, H);
+  groundGrad.addColorStop(0, st.ground[state.surface][0]);
+  groundGrad.addColorStop(1, st.ground[state.surface][1]);
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.strokeStyle = st.labelBorder;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(W, horizon); ctx.stroke();
+
+  // 地表纹理
+  ctx.save();
+  if (state.surface === 'vegetation') {
+    ctx.strokeStyle = 'rgba(45,85,45,.45)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 28; i++) {
+      const x = W * (0.03 + (i * 0.033) % 0.94);
+      const y = horizon + 8 + (i % 4) * 6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y - 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 4, y - 6); ctx.stroke();
+    }
+  } else if (state.surface === 'sand') {
+    ctx.fillStyle = 'rgba(150,120,70,.28)';
+    for (let i = 0; i < 70; i++) {
+      const x = W * ((i * 0.137) % 1);
+      const y = horizon + 6 + (i * 17) % (H - horizon - 10);
+      ctx.beginPath(); ctx.arc(x, y, 1.2, 0, TAU); ctx.fill();
+    }
+  } else if (state.surface === 'water') {
+    ctx.strokeStyle = 'rgba(255,255,255,.45)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 8; i++) {
+      const y = horizon + 14 + i * 9;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 18) {
+        const yy = y + Math.sin(x * 0.05 + i) * 2;
+        if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(160,190,210,.25)';
+    for (let i = 0; i < 10; i++) {
+      const x = W * ((i * 0.17) % 1);
+      const y = horizon + 12 + (i * 13) % (H - horizon - 20);
+      ctx.beginPath(); ctx.ellipse(x, y, 24, 6, 0, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 地面热量色调
+  const heat = clamp((p.Ts - 8) / 22, 0, 1);
+  if (heat > 0.05) {
+    ctx.fillStyle = `rgba(255,90,40,${0.10 * heat})`;
+    ctx.fillRect(0, horizon, W, H - horizon);
+  } else if (p.Ts < 10) {
+    ctx.fillStyle = 'rgba(70,130,190,.08)';
+    ctx.fillRect(0, horizon, W, H - horizon);
+  }
+
+  // 能量箭头
+  const solarN = clamp(cur.solarIn / 900, 0, 1);
+  const reflN = clamp((cur.surfaceReflect + cur.cloudReflect) / 500, 0, 1);
+  const lwN = clamp((cur.LWs - 300) / 150, 0, 1);
+  const backN = clamp((cur.LWa - 200) / 200, 0, 1);
+  const off = -(performance.now() / 35) % 18;
+
+  if (solarN > 0.02) {
+    for (const fx of [0.30, 0.48, 0.66]) {
+      drawArrow(ctx, W * fx, H * 0.10, W * fx, horizon - 12, 1.5 + 7 * solarN, st.solar, off);
+    }
+  }
+  if (reflN > 0.02) {
+    for (const fx of [0.34, 0.70]) {
+      drawArrow(ctx, W * fx, horizon - 12, W * fx, H * 0.10, 1 + 5 * reflN, st.reflect, off);
+    }
+  }
+  for (const fx of [0.42, 0.58]) {
+    drawArrow(ctx, W * fx, horizon - 6, W * fx, H * 0.38, 1.5 + 7 * lwN, st.longwave, off);
+  }
+  for (const fx of [0.46, 0.54]) {
+    drawArrow(ctx, W * fx, H * 0.40, W * fx, horizon - 8, 1.5 + 7 * backN, st.counter, -off);
+  }
+
+  // 标签
+  if (solarN > 0.02) {
+    drawSceneLabel(ctx, '太阳短波辐射', W * 0.05, H * 0.32, st);
+    drawSceneLabel(ctx, '反射', W * 0.56, H * 0.22, st);
+  } else {
+    drawSceneLabel(ctx, '夜间：无太阳短波', W * 0.05, H * 0.10, st);
+  }
+  drawSceneLabel(ctx, '地面长波辐射', W * 0.16, H * 0.50, st);
+  drawSceneLabel(ctx, '大气逆辐射', W * 0.48, H * 0.60, st);
+  drawSceneLabel(ctx, '地面', W * 0.04, horizon + 12, st);
+  drawSceneLabel(ctx, '大气层', W * 0.82, H * 0.34, st);
+  if (state.co2 > 0.18) drawSceneLabel(ctx, '温室气体', W * 0.66, H * 0.40, st);
+}
+
+/* ---------- 图表 ---------- */
+function prepChart(cv) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = cv.clientWidth || 400;
+  const h = cv.clientHeight || 180;
+  const pw = Math.max(1, Math.round(w * dpr));
+  const ph = Math.max(1, Math.round(h * dpr));
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw;
+    cv.height = ph;
+  }
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return { c, w, h };
+}
+
+function drawChart() {
+  if (!chartCanvas || !state.dayData) return;
+  const { c, w, h } = prepChart(chartCanvas);
+  const st = SCENE[state.theme];
+  const data = state.dayData;
+  const p = sampleDay(data, state.time);
+  const padL = 38, padR = 12, padT = 12, padB = 22;
+  const x0 = padL, x1 = w - padR, y0 = h - padB, y1 = padT;
+  const yMin = Math.floor(data.minTs - 2);
+  const yMax = Math.ceil(data.maxTs + 2);
+  const span = Math.max(8, yMax - yMin);
+  const X = t => x0 + (t / 24) * (x1 - x0);
+  const Y = v => y0 - ((v - yMin) / span) * (y0 - y1);
+  const fs = clamp(Math.round(w * (document.body.classList.contains('projector') ? 0.034 : 0.030)), 10, 15);
+
+  // 夜间底纹
+  c.fillStyle = st.chartNight;
+  c.fillRect(X(0), y1, X(data.sunrise) - X(0), y0 - y1);
+  c.fillRect(X(data.sunset), y1, X(24) - X(data.sunset), y0 - y1);
+
+  // 网格与刻度
+  c.strokeStyle = st.chartGrid;
+  c.lineWidth = 1;
+  c.fillStyle = st.chartText;
+  c.font = `${fs}px "Segoe UI","PingFang SC",sans-serif`;
+  c.textAlign = 'right';
+  c.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const v = yMin + span * i / 4;
+    const y = Y(v);
+    c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+    c.fillText(Math.round(v) + '°', x0 - 4, y);
+  }
+  c.textAlign = 'center';
+  c.textBaseline = 'top';
+  for (const t of [0, 6, 12, 18, 24]) {
+    const x = X(t);
+    c.beginPath(); c.moveTo(x, y1); c.lineTo(x, y0); c.stroke();
+    c.fillText(t + '时', x, y0 + 4);
+  }
+
+  // 曲线
+  const drawLine = (key, color) => {
+    c.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const pt = data.points[i % 96];
+      const x = X(pt.t), y = Y(pt[key]);
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.stroke();
+  };
+  drawLine('Ts', st.chartGround);
+  drawLine('Ta', st.chartAir);
+
+  // 当前时刻
+  const cx = X(state.time);
+  c.globalAlpha = .45;
+  c.strokeStyle = st.chartText;
+  c.setLineDash([3, 3]);
+  c.beginPath(); c.moveTo(cx, y1); c.lineTo(cx, y0); c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+  for (const [v, color] of [[p.Ts, st.chartGround], [p.Ta, st.chartAir]]) {
+    c.fillStyle = color;
+    c.beginPath(); c.arc(cx, Y(v), 4, 0, TAU); c.fill();
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+
+  // 图例
+  c.font = `${fs}px "Segoe UI","PingFang SC",sans-serif`;
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.fillStyle = st.chartGround; c.fillRect(x0 + 2, y1 + 3, 10, 3);
+  c.fillStyle = st.chartText; c.fillText('地面', x0 + 17, y1 + 5);
+  c.fillStyle = st.chartAir; c.fillRect(x0 + 52, y1 + 3, 10, 3);
+  c.fillStyle = st.chartText; c.fillText('气温', x0 + 67, y1 + 5);
+}
+
+/* ---------- 读数与结论 ---------- */
+function setText(el, text) {
+  if (el) el.textContent = text;
+}
+
+function syncTime() {
+  if (timeRange) timeRange.value = String(state.time);
+  const t = formatClock(state.time);
+  setText(timeOut, t);
+  setText(timePill, t);
+  setText(seasonPill, SEASONS[state.season].label);
+}
+
+function updateConclusion(p, cur, data) {
+  if (!conclusion) return;
+  const isDay = p.S > 0.02;
+  let text = isDay
+    ? '白天太阳短波辐射到达地面，地面增温后以长波辐射向上传递；大气吸收后以逆辐射返回地面，形成保温作用。'
+    : '夜间没有太阳短波辐射，地面以长波辐射冷却；大气逆辐射把一部分能量送回地面，起到保温作用。';
+  if (state.surface === 'snow') text += ' 雪面反射率高，吸收的太阳辐射少，地面温度低。';
+  if (state.surface === 'water') text += ' 水面热容量大，升温降温都慢，昼夜温差小。';
+  if (state.surface === 'sand') text += ' 沙地热容量小、蒸发弱，白天升温快、夜间降温快，昼夜温差大。';
+  if (state.cloud > 0.6) text += ' 云量较大：白天削弱太阳短波辐射，夜间增强大气逆辐射。';
+  if (state.co2 > 0.7) text += ' 温室气体较多：大气逆辐射增强，保温作用更明显。';
+  const range = data.maxTs - data.minTs;
+  text += ` 当前地面 ${p.Ts.toFixed(1)}°C，近地面 ${p.Ta.toFixed(1)}°C，大气逆辐射 ${Math.round(cur.LWa)} W/m²，昼夜温差 ${range.toFixed(1)}°C。`;
+  conclusion.innerHTML = `<b>结论</b> ${text}<br><span class="formula">近地面大气的直接热源是地面辐射</span>`;
+}
+
+function updateAll() {
+  const data = state.dayData;
+  if (!data) return;
+  const p = sampleDay(data, state.time);
+  const cur = currentValues();
+  const range = data.maxTs - data.minTs;
+
+  setText(hudGround, p.Ts.toFixed(1) + '°C');
+  setText(hudAir, p.Ta.toFixed(1) + '°C');
+  setText(mGround, p.Ts.toFixed(1) + '°C');
+  setText(mAir, p.Ta.toFixed(1) + '°C');
+  setText(mBack, Math.round(cur.LWa) + ' W/m²');
+  setText(mRange, range.toFixed(1) + '°C');
+  setText(chartVal, p.Ts.toFixed(1) + '° / ' + p.Ta.toFixed(1) + '°');
+  setText(cloudOut, Math.round(state.cloud * 100) + '%');
+  setText(co2Out, Math.round(280 + state.co2 * 520) + ' ppm');
+  if (surfaceSelect) surfaceSelect.value = state.surface;
+  if (seasonSelect) seasonSelect.value = state.season;
+  if (cloudRange) cloudRange.value = String(Math.round(state.cloud * 100));
+  if (co2Range) co2Range.value = String(Math.round(state.co2 * 100));
+  syncTime();
+
+  drawChart();
+  updateConclusion(p, cur, data);
+  drawScene();
+}
+
+/* ---------- 主题与投影 ---------- */
+function setTheme(theme) {
+  if (!SCENE[theme]) return;
+  state.theme = theme;
+  document.body.dataset.theme = theme;
+  themeButtons.forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  if (sceneCanvas && sceneCanvas.clientWidth && sceneCanvas.clientHeight) {
+    resizeScene();
+  }
+  updateAll();
+}
+
+function toggleProjector() {
+  const on = document.body.classList.toggle('projector');
+  if (projectorBtn) {
+    projectorBtn.classList.toggle('active', on);
+    projectorBtn.textContent = on ? '退出投影' : '投影模式';
+  }
+  resizeScene();
+  updateAll();
+}
+
+/* ---------- 场景尺寸 ---------- */
+function resizeScene() {
+  if (!sceneCanvas || !sceneCtx) return;
+  const w = sceneCanvas.clientWidth, h = sceneCanvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (sceneCanvas.width !== pw || sceneCanvas.height !== ph) {
+    sceneCanvas.width = pw;
+    sceneCanvas.height = ph;
+  }
+  sceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sceneW = w;
+  sceneH = h;
+  drawScene();
+}
+
+/* ---------- 播放 ---------- */
+function togglePlay() {
+  if (state.playing) {
+    state.playing = false;
+    if (playDayBtn) playDayBtn.textContent = '播放一天';
+    return;
+  }
+  state.playing = true;
+  state.playStart = performance.now();
+  state.playFrom = state.time;
+  if (playDayBtn) playDayBtn.textContent = '暂停';
+}
+
+function loop(ts) {
+  if (state.playing) {
+    const dt = (ts - state.playStart) / 1000;
+    state.time = (state.playFrom + dt * 2) % 24;
+    syncTime();
+    updateAll();
+  }
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 事件 ---------- */
+function bindEvents() {
+  themeButtons.forEach(btn => {
+    btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+  });
+  if (projectorBtn) projectorBtn.addEventListener('click', toggleProjector);
+
+  if (timeRange) timeRange.addEventListener('input', () => {
+    state.time = parseFloat(timeRange.value);
+    syncTime();
+    updateAll();
+  });
+  if (cloudRange) cloudRange.addEventListener('input', () => {
+    state.cloud = parseFloat(cloudRange.value) / 100;
+    state.dayData = computeDay();
+    updateAll();
+  });
+  if (co2Range) co2Range.addEventListener('input', () => {
+    state.co2 = parseFloat(co2Range.value) / 100;
+    state.dayData = computeDay();
+    updateAll();
+  });
+  if (surfaceSelect) surfaceSelect.addEventListener('change', () => {
+    state.surface = surfaceSelect.value;
+    state.dayData = computeDay();
+    updateAll();
+  });
+  if (seasonSelect) seasonSelect.addEventListener('change', () => {
+    state.season = seasonSelect.value;
+    state.dayData = computeDay();
+    updateAll();
+  });
+  if (playDayBtn) playDayBtn.addEventListener('click', togglePlay);
+  if (resetBtn) resetBtn.addEventListener('click', () => {
+    state.time = 8;
+    state.cloud = 0.3;
+    state.co2 = 0.5;
+    state.surface = 'vegetation';
+    state.season = 'summer';
+    state.playing = false;
+    if (playDayBtn) playDayBtn.textContent = '播放一天';
+    if (surfaceSelect) surfaceSelect.value = 'vegetation';
+    if (seasonSelect) seasonSelect.value = 'summer';
+    if (cloudRange) cloudRange.value = '30';
+    if (co2Range) co2Range.value = '50';
+    if (timeRange) timeRange.value = '8';
+    state.dayData = computeDay();
+    syncTime();
+    updateAll();
+  });
+
+  window.addEventListener('resize', resizeScene);
+}
+
+/* ---------- 初始化 ---------- */
+function init() {
+  sceneCanvas = document.getElementById('scene');
+  sceneCtx = sceneCanvas ? sceneCanvas.getContext('2d') : null;
+  chartCanvas = document.getElementById('chart');
+  chartCtx = chartCanvas ? chartCanvas.getContext('2d') : null;
+  hudGround = document.getElementById('hudGround');
+  hudAir = document.getElementById('hudAir');
+  mGround = document.getElementById('mGround');
+  mAir = document.getElementById('mAir');
+  mBack = document.getElementById('mBack');
+  mRange = document.getElementById('mRange');
+  chartVal = document.getElementById('chartVal');
+  conclusion = document.getElementById('conclusion');
+  seasonPill = document.getElementById('seasonPill');
+  timePill = document.getElementById('timePill');
+  sceneHint = document.getElementById('sceneHint');
+  timeRange = document.getElementById('timeRange');
+  timeOut = document.getElementById('timeOut');
+  cloudRange = document.getElementById('cloudRange');
+  cloudOut = document.getElementById('cloudOut');
+  co2Range = document.getElementById('co2Range');
+  co2Out = document.getElementById('co2Out');
+  surfaceSelect = document.getElementById('surfaceSelect');
+  seasonSelect = document.getElementById('seasonSelect');
+  playDayBtn = document.getElementById('playDay');
+  resetBtn = document.getElementById('reset');
+  projectorBtn = document.getElementById('projectorToggle');
+  themeButtons = Array.from(document.querySelectorAll('.theme-switch button'));
+  document.body.dataset.theme = state.theme;
+  themeButtons.forEach(b => b.classList.toggle('active', b.dataset.theme === state.theme));
+
+  state.dayData = computeDay();
+  syncTime();
+  resizeScene();
+  updateAll();
+  bindEvents();
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resizeScene()).observe(sceneCanvas.parentElement);
+  }
+  requestAnimationFrame(loop);
+}
+
+if (typeof document !== 'undefined') {
+  init();
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { SURFACES, SEASONS, state, computeDay, sampleDay, currentValues };
+}
+
+</script>
+</body>
+</html>
